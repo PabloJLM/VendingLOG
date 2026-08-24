@@ -23,16 +23,29 @@ else:  # Linux y otros
 # la pantalla.
 CW, CH = 594, 876
 
-# 3 contenedores (uno por color), cada uno con su stepper debajo
-CONT_W, CONT_H, CONT_GAP = 160, 198, 18
-CONT_Y = 80                        # borde superior de los contenedores
-MOTOR_H = 94                       # caja del stepper bajo cada contenedor
-CENTRO = (297, 510)                # punto donde convergen las 3 rampas
-TOLVA_W, TOLVA_H = 123, 80         # embudo central (img/tolva.png)
-TUBO_W = 44                        # tubo tolva -> bandeja (img/tubo.png)
-TRAY = (155, 606, 438, 747)        # bandeja central x1, y1, x2, y2
-BOTON_Y = 778                      # boton de moneda (debajo de la bandeja)
-SELECCION = ("#f9ca24", "#ffe082")
+# 3 columnas (una por color), cada una con su stepper debajo
+CONT_W, CONT_H, CONT_GAP = 152, 198, 6
+CONT_Y = 86                        # borde superior de las columnas
+MOTOR_H = 94                       # repisa del stepper bajo cada columna
+CENTRO = (297, 520)                # punto donde convergen las placas en V
+TOLVA_W, TOLVA_H = 190, 120        # tolva central
+TRAY = (150, 615, 444, 740)        # bandeja de retiro x1, y1, x2, y2
+CAJA = (58, 60, 536, 764)          # vitrina de acrilico que envuelve todo
+BOTON_Y = 792                      # boton de moneda (debajo de la vitrina)
+SELECCION = ("#f9ca24", "#e8a600")
+
+# Paleta de la maquina real: acrilico transparente sobre fondo claro.
+# No depende del tema del editor, para que se vea siempre igual.
+MAQ = {
+    "fondo": "#e7edf2",
+    "vidrio": "#f4f8fb",
+    "vidrio_hi": "#ffffff",
+    "borde": "#94a7b6",
+    "borde_suave": "#c4d0d9",
+    "sombra": "#d3dde4",
+    "texto": "#22313d",
+    "texto_suave": "#65798a",
+}
 
 FUENTE_TITULO = (FAM_MONO, 16, "bold")
 FUENTE_LCD    = (FAM_MONO, 13, "bold")

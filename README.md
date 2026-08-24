@@ -76,28 +76,18 @@ panel, asi que agrandar la ventana agranda la animacion.
 
 ## Imagenes (carpeta img/)
 
-Todas son opcionales: si falta alguna se dibuja una forma de color.
-
-Se escalan manteniendo el aspect ratio:
+La vitrina, las placas en V, la tolva y la bandeja se dibujan con
+formas (acrilico claro sobre fondo claro, como la maquina real), asi
+que solo se usan dos tipos de imagen y ambas son opcionales:
 
 - `0.png`, `1.png`, `2.png`: el chicle de cada color. Se usan dentro
-  de cada contenedor y en la animacion de caida.
-- `stepper_1.png` / `stepper_2.png` (~98x48): los dos frames del
-  motor, se alternan mientras gira para simular el movimiento
-  circular. Los 3 contenedores usan el mismo par.
-- `tolva.png` (~96x62): el embudo central donde caen los 3 tubos.
-- `fondo.png` (~460x680), `bandeja_0.png` / `bandeja_1.png` (~220x110).
+  de cada columna y en la animacion de caida.
+- `stepper_1.png` / `stepper_2.png`: los dos frames del motor, se
+  alternan mientras gira para simular el movimiento circular. Las 3
+  columnas usan el mismo par.
 
-Se estiran al tamano exacto que pide la geometria (son piezas
-estructurales que tienen que calzar):
-
-- `rampa_0.png`, `rampa_1.png`, `rampa_2.png`: el tubo o rampa que
-  baja de cada contenedor a la tolva. La 0 va en diagonal hacia la
-  derecha, la 1 es vertical y la 2 en diagonal hacia la izquierda.
-- `tubo.png`: el tramo vertical de la tolva a la bandeja.
-- `fondo.png` (~460x680), `bandeja_0.png` / `bandeja_1.png`
-  (~230x110): opcionales, con fallback dibujado.
-- La carpeta `bg/` tiene los fondos del editor por tema (temas.json).
+Si falta alguna se dibuja un circulo del color correspondiente. La
+carpeta `bg/` tiene los fondos del editor por tema (temas.json).
 
 ## Instalacion (Windows)
 

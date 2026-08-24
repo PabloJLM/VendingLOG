@@ -2,7 +2,7 @@ import os
 import tkinter as tk
 
 from config import BG, IMG
-from estilos import CH, CONT_W, CW, MOTOR_H, TOLVA_H, TOLVA_W, TRAY
+from estilos import CONT_W, MOTOR_H
 
 try:
     from PIL import Image, ImageTk
@@ -34,17 +34,6 @@ def _load(path, box):
         return None
 
 
-# Estira a un tamano exacto (para rampas y tubos que deben calzar)
-def _load_exacto(path, size):
-    try:
-        if Image:
-            im = Image.open(path).convert("RGBA")
-            return ImageTk.PhotoImage(im.resize(size))
-        return _load(path, size)
-    except Exception:
-        return None
-
-
 def _load_cover(path, size):
     try:
         if not Image:
@@ -65,21 +54,11 @@ def cargar(k=1.0):
     for i in range(3):
         if (p := _ruta(str(i))) and (r := _load(p, esc(CONT_W - 60, 44))):
             productos[i] = r
-    tw, th = TRAY[2] - TRAY[0], TRAY[3] - TRAY[1]
-    mbox = esc(CONT_W - 8, MOTOR_H)
-    for nombre, box in (("fondo", esc(CW, CH)), ("bandeja_0", esc(tw, th)),
-                        ("bandeja_1", esc(tw, th)), ("stepper_1", mbox),
-                        ("stepper_2", mbox),
-                        ("tolva", esc(TOLVA_W, TOLVA_H))):
-        if (p := _ruta(nombre)) and (r := _load(p, box)):
+    mbox = esc(CONT_W - 10, MOTOR_H - 8)
+    for nombre in ("stepper_1", "stepper_2"):
+        if (p := _ruta(nombre)) and (r := _load(p, mbox)):
             extras[nombre] = r
     return productos, extras
-
-
-# Rampas y tubo: se estiran al tamano que pide la geometria
-def cargar_pieza(nombre, size):
-    p = _ruta(nombre)
-    return _load_exacto(p, size) if p else None
 
 
 def cargar_fondo_tema(nombre_archivo, size=(900, 760)):

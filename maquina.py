@@ -1,12 +1,13 @@
 import tkinter as tk
 
 from config import NAMES
-from estilos import (BOTON_Y, CENTRO, CH, CONT_GAP, CONT_H, CONT_W, CONT_Y,
-                     CW, FAM_MONO, FAM_UI, MOTOR_H, SELECCION, TOLVA_H,
-                     TOLVA_W, TRAY, TUBO_W, rrect)
+from estilos import (BOTON_Y, CAJA, CENTRO, CH, CONT_GAP, CONT_H, CONT_W,
+                     CONT_Y, CW, FAM_MONO, FAM_UI, MAQ, MOTOR_H, SELECCION,
+                     TOLVA_H, TOLVA_W, TRAY, rrect)
 import imagenes
 
-COLORES = ["#e74c3c", "#2ecc71", "#3498db"]
+COLORES = ["#e0392b", "#1fa463", "#1f7fd4"]
+SUAVES = ["#f6d7d3", "#d2f0e0", "#d3e5f8"]
 
 
 class Maquina(tk.Canvas):
@@ -21,8 +22,6 @@ class Maquina(tk.Canvas):
         self.frame = 0
         self.hot = []
         self.img, self.big = imagenes.cargar(self.k)
-        self.piezas = {}
-        self._cargar_piezas()
 
     # El dibujo se define en coordenadas base CW x CH y se escala al
     # tamano real del panel, centrandolo.
@@ -35,7 +34,6 @@ class Maquina(tk.Canvas):
         if abs(k - self.k) > 0.02:
             self.k = k
             self.img, self.big = imagenes.cargar(k)
-            self._cargar_piezas()
         self.draw()
 
     def px(self, x):
@@ -50,19 +48,8 @@ class Maquina(tk.Canvas):
     def f(self, familia, tam, *estilo):
         return (familia, max(6, int(tam * self.k)), *estilo)
 
-    def _cargar_piezas(self):
-        self.piezas = {}
-        cx, cy = CENTRO
-        for i in range(3):
-            sx, sy = self._salida(i)
-            w = max(int(self.s(abs(cx - sx) + 30)), 12)
-            h = max(int(self.s(cy - sy)), 12)
-            if (r := imagenes.cargar_pieza(f"rampa_{i}", (w, h))):
-                self.piezas[f"rampa_{i}"] = r
-        alto = int(self.s(TRAY[1] - (cy + TOLVA_H / 2 - 6)))
-        ancho = max(int(self.s(TUBO_W)), 8)
-        if alto > 6 and (r := imagenes.cargar_pieza("tubo", (ancho, alto))):
-            self.piezas["tubo"] = r
+    def w(self, v):
+        return max(1, int(self.s(v)))
 
     def _cont(self, i):
         total = 3 * CONT_W + 2 * CONT_GAP
@@ -87,108 +74,124 @@ class Maquina(tk.Canvas):
 
     def _rr(self, x1, y1, x2, y2, r=16, **kw):
         if "width" in kw:
-            kw["width"] = max(1, int(self.s(kw["width"])))
+            kw["width"] = self.w(kw["width"])
         return rrect(self, self.px(x1), self.py(y1), self.px(x2),
                      self.py(y2), r=self.s(r), **kw)
 
+    def _rect(self, x1, y1, x2, y2, **kw):
+        if "width" in kw:
+            kw["width"] = self.w(kw["width"])
+        return self.create_rectangle(self.px(x1), self.py(y1),
+                                     self.px(x2), self.py(y2), **kw)
+
+    def _linea(self, x1, y1, x2, y2, **kw):
+        if "width" in kw:
+            kw["width"] = self.w(kw["width"])
+        return self.create_line(self.px(x1), self.py(y1),
+                                self.px(x2), self.py(y2), **kw)
+
+    def _texto(self, x, y, **kw):
+        return self.create_text(self.px(x), self.py(y), **kw)
+
     def _pill(self, x1, y1, x2, y2, txt, color, cmd, fg="#ffffff"):
-        self._rr(x1, y1, x2, y2, r=(y2 - y1) / 2, fill=color)
-        self.create_text(self.px((x1 + x2) / 2), self.py((y1 + y2) / 2),
-                         text=txt, fill=fg, font=self.f(FAM_UI, 10, "bold"))
+        self._rr(x1, y1, x2, y2, r=(y2 - y1) / 2, fill=color, outline="")
+        self._texto((x1 + x2) / 2, (y1 + y2) / 2, text=txt, fill=fg,
+                    font=self.f(FAM_UI, 11, "bold"))
         self._zona(x1, y1, x2, y2, cmd)
 
     def draw(self):
-        a, t = self.app, self.app.T
-        panel, edge = t["fondo_consola"], t["tab_sel"]
-        acc, muted = a.hl("instrucciones"), a.hl("comentarios")
-        self.configure(bg=t["fondo_app"])
+        a = self.app
+        self.configure(bg=MAQ["fondo"])
         self.delete("all")
         self.hot = []
 
-        if "fondo" in self.big:
-            self.create_image(self.px(CW / 2), self.py(CH / 2),
-                              image=self.big["fondo"])
-        else:
-            self._rr(10, 10, CW - 10, CH - 10, r=26,
-                     fill=t["fondo_editor"], outline=edge, width=2)
-        self.create_text(self.px(CW / 2), self.py(32), text="Simulador",
-                         fill=acc, font=self.f(FAM_MONO, 16, "bold"))
-
-        self._rampas(edge, muted)
+        self._vitrina()
+        self._rampas()
         for i in range(3):
-            self._contenedor(i, panel, edge, muted, t)
+            self._contenedor(i)
+        self._bandeja()
 
-        self._bandeja(panel, edge, muted)
-        self._pill(CW * 0.11, BOTON_Y, CW * 0.62, BOTON_Y + 46,
-                   "METER MONEDA", a.hl("inmediatos"), a.moneda,
-                   fg=t["fondo_app"])
-        self._led(CW * 0.72, BOTON_Y + 4, "LED", a.hl("inmediatos"),
-                  a.ultimo_exito, panel, edge)
+        self._pill(CW * 0.11, BOTON_Y, CW * 0.62, BOTON_Y + 44,
+                   "METER MONEDA", COLORES[0] if a.on else MAQ["borde"],
+                   a.moneda)
+        self._led(CW * 0.72, BOTON_Y + 2, "LED", a.ultimo_exito)
 
-        self.create_text(self.px(CW - 26), self.py(32), anchor="e",
-                         text="reiniciar", fill=muted,
-                         font=self.f(FAM_UI, 9, "underline"))
-        self._zona(CW - 100, 20, CW - 22, 46, a.reiniciar)
+        self._texto(CW / 2, 36, text="Simulador Vending", fill=MAQ["texto"],
+                    font=self.f(FAM_MONO, 15, "bold"))
+        self._texto(CW - 26, 36, anchor="e", text="reiniciar",
+                    fill=MAQ["texto_suave"],
+                    font=self.f(FAM_UI, 9, "underline"))
+        self._zona(CW - 100, 24, CW - 22, 50, a.reiniciar)
 
         if not a.on:
-            self._rr(10, 10, CW - 10, CH - 10, r=26, fill=t["fondo_app"],
-                     stipple="gray50", outline="")
-            self.create_text(self.px(CW / 2), self.py(CH / 2 - 10),
-                             text="MAQUINA APAGADA", fill=t["texto_editor"],
-                             font=self.f(FAM_MONO, 15, "bold"))
-            self.create_text(self.px(CW / 2), self.py(CH / 2 + 18),
-                             fill=muted, font=self.f(FAM_UI, 10),
-                             text="Compila tu control.v y se encendera")
+            self._rect(*CAJA, fill=MAQ["fondo"], stipple="gray50", outline="")
+            self._texto(CW / 2, CH / 2 - 10, text="MAQUINA APAGADA",
+                        fill=MAQ["texto"], font=self.f(FAM_MONO, 15, "bold"))
+            self._texto(CW / 2, CH / 2 + 18, fill=MAQ["texto_suave"],
+                        font=self.f(FAM_UI, 10),
+                        text="Compila tu control.v y se encendera")
 
-    def _rampas(self, edge, muted):
+    # Vitrina de acrilico: caja transparente con paredes visibles
+    def _vitrina(self):
+        x1, y1, x2, y2 = CAJA
+        self._rect(x1 + 5, y1 + 6, x2 + 5, y2 + 6, fill=MAQ["sombra"],
+                   outline="")
+        self._rect(x1, y1, x2, y2, fill=MAQ["vidrio"], outline=MAQ["borde"],
+                   width=3)
+        self._rect(x1 + 7, y1 + 7, x2 - 7, y2 - 7, fill="",
+                   outline=MAQ["borde_suave"], width=1)
+        # Brillo de la pared frontal
+        self._linea(x1 + 16, y1 + 18, x1 + 16, y2 - 18,
+                    fill=MAQ["vidrio_hi"], width=3)
+        # Repisa donde se apoyan los dispensadores
+        rep = CONT_Y + CONT_H
+        self._linea(x1 + 4, rep, x2 - 4, rep, fill=MAQ["borde"], width=2)
+        self._linea(x1 + 4, rep + MOTOR_H, x2 - 4, rep + MOTOR_H,
+                    fill=MAQ["borde"], width=2)
+
+    # Embudo en V y tolva central, como el acrilico de la maquina real
+    def _rampas(self):
         cx, cy = CENTRO
-        for i in range(3):
-            sx, sy = self._salida(i)
-            if (pieza := self.piezas.get(f"rampa_{i}")):
-                self.create_image(self.px((sx + cx) / 2),
-                                  self.py((sy + cy) / 2), image=pieza)
-            else:
-                self._tubo_dibujado(sx, sy, cx, cy, edge, muted)
-        if (tubo := self.piezas.get("tubo")):
-            top = cy + TOLVA_H / 2 - 6
-            self.create_image(self.px(cx), self.py((top + TRAY[1]) / 2),
-                              image=tubo)
-        else:
-            self._tubo_dibujado(cx, cy + TOLVA_H / 2 - 6, cx, TRAY[1],
-                                edge, muted)
-        if "tolva" in self.big:
-            self.create_image(self.px(cx), self.py(cy),
-                              image=self.big["tolva"])
-        else:
-            w, h = TOLVA_W / 2, TOLVA_H / 2
+        xl, xr = CAJA[0] + 10, CAJA[2] - 10
+        y_alto = CONT_Y + CONT_H + MOTOR_H + 26
+        y_bajo = cy - TOLVA_H / 2 + 8
+        gap = TOLVA_W / 2 - 4
+        grosor = 11
+        for x_ext, x_int in ((xl, cx - gap), (xr, cx + gap)):
             self.create_polygon(
-                self.px(cx - w), self.py(cy - h), self.px(cx + w),
-                self.py(cy - h), self.px(cx + w * 0.3), self.py(cy + h),
-                self.px(cx - w * 0.3), self.py(cy + h),
-                fill=edge, outline=muted, width=max(1, int(self.s(2))))
+                self.px(x_ext), self.py(y_alto),
+                self.px(x_int), self.py(y_bajo),
+                self.px(x_int), self.py(y_bajo + grosor),
+                self.px(x_ext), self.py(y_alto + grosor),
+                fill=MAQ["vidrio_hi"], outline=MAQ["borde"], width=self.w(2))
+        self._tolva()
 
-    # Tubo dibujado: pared gruesa + interior claro (cuando no hay imagen)
-    def _tubo_dibujado(self, x1, y1, x2, y2, edge, muted):
-        p = (self.px(x1), self.py(y1), self.px(x2), self.py(y2))
-        self.create_line(*p, fill=edge, width=max(3, int(self.s(20))),
-                         capstyle="round")
-        self.create_line(*p, fill=muted, width=max(1, int(self.s(13))),
-                         capstyle="round")
+    # Tolva: cajon de acrilico que recoge lo que baja por la V
+    def _tolva(self):
+        cx, cy = CENTRO
+        w, h = TOLVA_W / 2, TOLVA_H / 2
+        boca = w * 0.34
+        self.create_polygon(
+            self.px(cx - w), self.py(cy - h), self.px(cx + w), self.py(cy - h),
+            self.px(cx + boca), self.py(cy + h),
+            self.px(cx - boca), self.py(cy + h),
+            fill=MAQ["vidrio_hi"], outline=MAQ["borde"], width=self.w(2))
+        self._linea(cx - w + 12, cy - h + 10, cx - boca + 6, cy + h - 8,
+                    fill=MAQ["borde_suave"], width=1)
+        self._linea(cx + w - 12, cy - h + 10, cx + boca - 6, cy + h - 8,
+                    fill=MAQ["borde_suave"], width=1)
 
-    def _contenedor(self, i, panel, edge, muted, t):
+    def _contenedor(self, i):
         a = self.app
         x1, y1, x2, y2 = self._cont(i)
         sel = (i == a.sel)
-        if sel:
-            self._rr(x1 - 6, y1 - 6, x2 + 6, y2 + MOTOR_H + 6, r=22,
-                     fill="", outline=SELECCION[0], width=3)
-            self._rr(x1 - 2, y1 - 2, x2 + 2, y2 + MOTOR_H + 2, r=19,
-                     fill="", outline=SELECCION[1], width=1)
-        self._rr(x1, y1, x2, y2, r=15, fill=panel,
-                 outline=SELECCION[0] if sel else edge, width=2 if sel else 1)
-
         cx = (x1 + x2) / 2
-        r_bola = CONT_W * 0.14
+
+        self._rect(x1, y1, x2, y2, fill=SUAVES[i] if sel else MAQ["vidrio"],
+                   outline=SELECCION[0] if sel else MAQ["borde"],
+                   width=3 if sel else 1)
+
+        r_bola = CONT_W * 0.15
         for dx, dy in ((-0.15, 0.28), (0.15, 0.28), (0, 0.50),
                        (-0.15, 0.72), (0.15, 0.72)):
             bx, by = cx + CONT_W * dx, y1 + CONT_H * dy
@@ -199,23 +202,21 @@ class Maquina(tk.Canvas):
                 self.create_oval(self.px(bx - r_bola), self.py(by - r_bola),
                                  self.px(bx + r_bola), self.py(by + r_bola),
                                  fill=COLORES[i], outline="")
-        self.create_text(self.px(cx), self.py(y1 + 18),
-                         text=f"{NAMES[i]}  (color {i})",
-                         fill=t["texto_editor"],
-                         font=self.f(FAM_UI, 10, "bold"))
+        self._texto(cx, y1 + 17, text=f"{NAMES[i].upper()}  ({i})",
+                    fill=COLORES[i], font=self.f(FAM_UI, 10, "bold"))
 
         my1, my2 = y2, y2 + MOTOR_H
         girando = (a.motor_activo == i)
-        if not self._tiene_motor_img():
-            self._rr(x1 + 6, my1, x2 - 6, my2, r=12,
-                     fill=a.hl("registros") if girando else panel,
-                     outline=edge, width=1)
-            self.create_text(self.px(cx), self.py((my1 + my2) / 2),
-                             text=f"STEPPER {i + 1}",
-                             fill=t["fondo_app"] if girando else muted,
-                             font=self.f(FAM_UI, 9, "bold"))
-        else:
+        self._rect(x1, my1, x2, my2, fill=SUAVES[i],
+                   outline=SELECCION[0] if girando else MAQ["borde"],
+                   width=3 if girando else 1)
+        if self._tiene_motor_img():
             self._motor(i, self.frame if girando else 0)
+        else:
+            self.create_oval(self.px(cx - 30), self.py((my1 + my2) / 2 - 30),
+                             self.px(cx + 30), self.py((my1 + my2) / 2 + 30),
+                             fill=COLORES[i], outline=MAQ["borde"],
+                             width=self.w(2))
         self._zona(x1, y1, x2, my2, lambda: a.elegir(i))
 
     def _tiene_motor_img(self):
@@ -229,31 +230,30 @@ class Maquina(tk.Canvas):
         self.create_image(self.px((x1 + x2) / 2), self.py(y2 + MOTOR_H / 2),
                           image=img, tags=f"motor{i}")
 
-    def _led(self, x, y, texto, color, encendido, panel, edge):
-        d = 38
+    def _led(self, x, y, texto, encendido):
+        d = 36
         self.create_oval(self.px(x), self.py(y), self.px(x + d),
-                         self.py(y + d), fill=color if encendido else panel,
-                         outline=edge, width=max(1, int(self.s(2))))
-        self.create_text(self.px(x + d / 2), self.py(y + d + 12), text=texto,
-                         fill=edge, font=self.f(FAM_UI, 8))
+                         self.py(y + d),
+                         fill="#9b59b6" if encendido else MAQ["vidrio"],
+                         outline="#8e44ad" if encendido else MAQ["borde"],
+                         width=self.w(2))
+        self._texto(x + d / 2, y + d + 13, text=texto, fill=MAQ["texto_suave"],
+                    font=self.f(FAM_UI, 9, "bold"))
 
-    def _bandeja(self, panel, edge, muted):
+    def _bandeja(self):
         a = self.app
         bx, by = (TRAY[0] + TRAY[2]) / 2, (TRAY[1] + TRAY[3]) / 2
-        key = "bandeja_1" if a.tray is not None else "bandeja_0"
-        if key in self.big:
-            self.create_image(self.px(bx), self.py(by), image=self.big[key])
-        else:
-            self._rr(*TRAY, r=22, fill=panel, outline=edge, width=2)
+        self._rect(*TRAY, fill=MAQ["vidrio_hi"], outline=MAQ["borde"],
+                   width=2)
+        self._linea(TRAY[0] + 10, TRAY[3] - 16, TRAY[2] - 10, TRAY[3] - 16,
+                    fill=MAQ["borde_suave"], width=1)
         if a.tray is not None and not a.anim:
-            self._bola(bx, by - 8, a.tray)
-            self.create_text(self.px(bx), self.py(TRAY[3] - 16),
-                             text="click para retirar", fill=muted,
-                             font=self.f(FAM_UI, 9))
-        elif "bandeja_0" not in self.big:
-            self.create_text(self.px(bx), self.py(TRAY[3] - 16),
-                             text="RETIRO", fill=muted,
-                             font=self.f(FAM_UI, 9))
+            self._bola(bx, by - 6, a.tray)
+            self._texto(bx, TRAY[3] - 26, text="click para retirar",
+                        fill=MAQ["texto_suave"], font=self.f(FAM_UI, 9))
+        else:
+            self._texto(bx, TRAY[3] - 26, text="Salida",
+                        fill=MAQ["texto_suave"], font=self.f(FAM_UI, 9))
         self._zona(*TRAY, a.retirar)
 
     def _bola(self, x, y, i):
@@ -261,17 +261,17 @@ class Maquina(tk.Canvas):
             self.create_image(self.px(x), self.py(y), image=self.img[i],
                               tags="fall")
         else:
-            r = CONT_W * 0.14
+            r = CONT_W * 0.15
             self.create_oval(self.px(x - r), self.py(y - r), self.px(x + r),
                              self.py(y + r), fill=COLORES[i],
-                             outline="#ffffff", tags="fall")
+                             outline="", tags="fall")
 
     def caer(self, i):
         self.app.anim = True
         self.app.motor_activo = i
         sx, sy = self._salida(i)
         cx, cy = CENTRO
-        tx, ty = (TRAY[0] + TRAY[2]) / 2, (TRAY[1] + TRAY[3]) / 2 - 8
+        tx, ty = (TRAY[0] + TRAY[2]) / 2, (TRAY[1] + TRAY[3]) / 2 - 6
 
         def paso(n=0, pasos=55):
             self.delete("fall")

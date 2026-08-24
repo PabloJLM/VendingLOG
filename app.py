@@ -6,7 +6,7 @@ from tkinter import filedialog, messagebox
 
 from config import NAMES, SOLUCION
 from editor import Editor
-from estilos import CH, CW, load_themes
+from estilos import CH, CW, MAQ, load_themes
 from logica import NO_IV, Sim, toolchain
 from maquina import Maquina
 from ondas import open_gtkwave
@@ -58,7 +58,7 @@ class App:
     def cambiar_tema(self, nombre):
         self.tname = nombre
         self.root.configure(bg=self.T["fondo_app"])
-        self.izq.configure(bg=self.T["fondo_app"])
+        self.izq.configure(bg=MAQ["fondo"])
         self.editor.aplicar_tema(self.T, self.hl)
         self.editor.set_fondo_tema(self.T)
         self.maq.draw()
